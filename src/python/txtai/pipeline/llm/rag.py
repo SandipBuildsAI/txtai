@@ -285,6 +285,9 @@ class RAG(Pipeline):
         scores, segments, tokenlist = [], [], []
         for results in batchsearch([self.tokenize(x) for x in queries], self.context):
             # Assume embeddings content is enabled and results are dictionaries
+            # Rows without text (i.e. objects) can't be added to the context
+            results = [result for result in results if result["text"] is not None]
+
             # Rows not matched by a similar clause have a null score
             scores.append([(result["id"], result["score"] or 0.0) for result in results])
             segments.append([(result["id"], result["text"]) for result in results])
