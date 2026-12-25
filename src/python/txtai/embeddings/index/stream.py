@@ -54,6 +54,10 @@ class Stream:
                 # Create (id, data, tags) tuple with empty fields
                 document = None, document, None
 
+            # Convert NumPy ids to Python types, SQLite stores NumPy integers as bytes and MessagePack can't serialize them
+            if hasattr(document[0], "item"):
+                document = (document[0].item(), document[1], document[2])
+
             # Set autoid if the action is set
             if self.action and document[0] is None:
                 document = (self.autoid(document[1]), document[1], document[2])
