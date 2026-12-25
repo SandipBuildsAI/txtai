@@ -7,6 +7,7 @@ import unittest
 import types
 
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 from threading import Event
 from unittest.mock import MagicMock, patch
 
@@ -112,6 +113,26 @@ class TestApp(unittest.TestCase):
 
         with self.assertRaises(FileNotFoundError):
             Application.read("No file here")
+
+    @patch("txtai.pipeline.data.urlretrieve.OpenerDirector.open", lambda _, request, **__: BytesIO(request.full_url.encode("utf-8")))
+    def testDataPipelines(self):
+        """
+        Test data pipelines as workflow actions
+        """
+
+        for name, elements, expected in [
+            ("filetohtml", ["a.pdf", "b.pdf"], ["<p>a.pdf</p>", "<p>b.pdf</p>"]),
+            ("htmltomarkdown", ["<html><body>a</body></html>", "<html><body>b</body></html>"], ["a", "b"]),
+            ("tokenizer", ["text to tokenize", "test"], ["text", "to", "tokenize", "test"]),
+            ("urlretrieve", ["https://localhost/a", "https://localhost/b"], [b"https://localhost/a", b"https://localhost/b"]),
+        ]:
+            with self.subTest(name=name):
+                app = Application({name: None, "workflow": {name: {"tasks": [name]}}})
+
+                # The available file to HTML backend depends on the environment
+                app.pipelines[name].backend = "<p>{}</p>".format
+
+                self.assertEqual(list(app.workflow(name, elements)), expected)
 
     def testDescribe(self):
         """
