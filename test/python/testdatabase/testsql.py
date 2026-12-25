@@ -549,6 +549,15 @@ class TestSQL(unittest.TestCase):
         self.assertSql("where", prefix + "where a = 'a''''b' and b = 1", "json_extract(data, '$.a') = 'a''''b' and json_extract(data, '$.b') = 1")
         self.assertSql("select", "select 'it''s' as a from txtai", "'it''s' as a")
 
+        # A literal can start with an escaped quote
+        self.assertSql("where", prefix + "where a = '''Twas the night'", "json_extract(data, '$.a') = '''Twas the night'")
+        self.assertSql("where", prefix + "where a = '''a'' b' and b = ''", "json_extract(data, '$.a') = '''a'' b' and json_extract(data, '$.b') = ''")
+        self.assertSql("similar", prefix + "where similar('''Twas the night', 5)", [["'Twas the night", "5"]])
+
+        # A quote in a name or a double-quoted string doesn't start a literal
+        self.assertSql("where", prefix + "where [user's name] = '''a b'", "json_extract(data, '$.user''s name') = '''a b'")
+        self.assertSql("similar", prefix + "where similar(\"it's\") and similar('''a b')", [["it's"], ["'a b"]])
+
     def testEscapedQuotePlaceholder(self):
         """
         Test a placeholder written into a query is read as an escaped quote

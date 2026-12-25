@@ -2,6 +2,8 @@
 SQL module
 """
 
+import re
+
 from io import StringIO
 from shlex import shlex
 from uuid import uuid4
@@ -21,6 +23,9 @@ class SQL:
 
     # Placeholder used to keep escaped quotes in a string literal as a single token
     ESCAPEDQUOTE = "__ESCAPEDQUOTE__"
+
+    # Bracketed names and quoted strings, i.e. [user's name] and 'it''s'
+    QUOTED = re.compile(r"\[[^\]]*\]|\"[^\"]*\"|'(?:''|[^'])*'")
 
     def __init__(self, database=None, tolist=False):
         """
@@ -145,6 +150,11 @@ class SQL:
         # Escaped quotes are read as adjacent quoted strings by shlex, which splits 'it''s' into 'it' and 's'.
         # Protect them with a placeholder unique to this call so each string literal stays a single token.
         placeholder = f"{SQL.ESCAPEDQUOTE}{uuid4().hex}"
+
+        # Keep the opening quote of a string literal that starts with an escaped quote, i.e. '''a'
+        if "'''" in query:
+            query = SQL.QUOTED.sub(lambda x: x[0][0] + x[0][1:-1].replace("''", placeholder) + x[0][-1], query)
+
         query = query.replace("''", placeholder)
 
         # Build a simple SQL lexer
