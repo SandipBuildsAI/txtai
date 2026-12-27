@@ -234,6 +234,22 @@ class TestRAG(unittest.TestCase):
 
         embeddings.close()
 
+    def testSearchNullText(self):
+        """
+        Test an embeddings search with rows that don't have text
+        """
+
+        embeddings = Embeddings(keyword=True, content=True, objects=True)
+        embeddings.index([("a", "alpha", None), ("b", b"beta", None)])
+
+        rag = RAG(embeddings, lambda prompts: prompts, output="flatten", template="{context}")
+
+        # Rows with an object and no text are not added to the context
+        query = "select id, text, score from txtai where id = 'b' or similar('alpha')"
+        self.assertEqual(rag(query), "alpha")
+
+        embeddings.close()
+
     def testSimilarity(self):
         """
         Test qa extraction using a Similarity pipeline to build context
